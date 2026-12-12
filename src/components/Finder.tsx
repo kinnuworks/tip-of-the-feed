@@ -44,6 +44,8 @@ export function Finder() {
   const [confirmed, setConfirmed] = useState(false);
   const [copies, setCopies] = useState<Post[] | null | "loading">(null);
   const [listening, setListening] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [shareQuery, setShareQuery] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
 
@@ -61,7 +63,7 @@ export function Finder() {
     setMoment(r.ok ? j.moment : null);
   }, []);
 
-  const reset = () => { setError(null); setResult(null); setPick(0); setMoment(null); setShowOthers(false); setConfirmed(false); setCopies(null); };
+  const reset = () => { setError(null); setResult(null); setPick(0); setMoment(null); setShowOthers(false); setConfirmed(false); setCopies(null); setCopied(false); };
 
   async function run(fetcher: () => Promise<Response>, label: string) {
     reset();
@@ -86,6 +88,7 @@ export function Finder() {
   const searchText = (text: string) => {
     if (text.trim().length < 3) return;
     setQ(text);
+    setShareQuery(text.trim());
     void run(() => fetch(`/api/search?q=${encodeURIComponent(text.trim())}`), "Looking inside videos frame by frame");
   };
 
@@ -93,6 +96,7 @@ export function Finder() {
     const fd = new FormData();
     fd.append("image", file);
     setQ("");
+    setShareQuery("");
     void run(() => fetch("/api/search", { method: "POST", body: fd }), "Matching your screenshot against every frame");
   };
 
@@ -141,10 +145,19 @@ export function Finder() {
       if (s === "loading") setBusy("Looking inside videos frame by frame");
       else if (s === "error") setError("Nothing matched. Try describing what you saw in different words.");
       else if (s === "result") searchText(EXAMPLES[0]);
+      else {
+        const shared = new URLSearchParams(window.location.search).get("q");
+        if (shared && shared.trim().length >= 3) searchText(shared);
+      }
     }, 0);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  async function copyLink() {
+    await navigator.clipboard.writeText(`https://tip-of-the-feed.vercel.app/?q=${encodeURIComponent(shareQuery)}`);
+    setCopied(true);
+  }
 
   const sample = REAL_TILES.find((t) => t.thumb.includes("DfciVzhRDUp"));
   // Bands alternate yellow and black below the hero; the shelf takes whichever colour keeps them alternating.
@@ -288,6 +301,10 @@ export function Finder() {
                         Not it, show me others
                       </button>
                     ) : null}
+                  </div>
+                ) : shareQuery ? (
+                  <div className="tf-actions">
+                    <button onClick={copyLink} className="tf-btn tf-btn--primary">{copied ? "Link copied" : "Copy link to this find"}</button>
                   </div>
                 ) : null}
               </div>
