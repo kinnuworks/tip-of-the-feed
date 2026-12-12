@@ -45,6 +45,7 @@ export function Finder() {
   const [copies, setCopies] = useState<Post[] | null | "loading">(null);
   const [listening, setListening] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
 
   const shelfRaw = useSyncExternalStore(subscribeShelf, () => localStorage.getItem("found-shelf") ?? "[]", () => "[]");
   const shelf = useMemo<Post[]>(() => {
@@ -65,12 +66,15 @@ export function Finder() {
   async function run(fetcher: () => Promise<Response>, label: string) {
     reset();
     setBusy(label);
+    // The answer appears below the hero, so bring it into view the moment a search starts.
+    requestAnimationFrame(() => bodyRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
     try {
       const r = await fetcher();
       const j = await r.json();
       if (!r.ok) throw new Error(j.error ?? "Search failed");
       if (!j.posts.length) throw new Error("Nothing matched. Try describing what you saw in different words.");
       setResult(j);
+      requestAnimationFrame(() => bodyRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
       void loadMoment(j.posts[0], j.assetId);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -147,7 +151,7 @@ export function Finder() {
   const shelfYellow = Boolean(result && !confirmed) || Boolean((busy || error) && !result);
 
   return (
-    <div className="tf">
+    <div className={`tf ${busy || result || error ? "tf--active" : ""}`}>
       <header className="tf-nav">
         <Link href="/" className="tf-logo" aria-label="Tip of the Feed, home">
           <span className="tf-logo__word">Tip of the Feed</span>
@@ -206,8 +210,12 @@ export function Finder() {
         <div className="tf-hero__visual">
           {sample ? (
             <div className="tf-frame">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img className="tf-frame__bg" src={sample.thumb} alt="" aria-hidden="true" referrerPolicy="no-referrer" />
+              <div className="tf-collage" aria-hidden="true">
+                {REAL_TILES.slice(0, 20).map((t) => (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img key={t.id} src={t.thumb} alt="" referrerPolicy="no-referrer" />
+                ))}
+              </div>
               <div className="tf-frame__ring" aria-hidden="true" />
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img className="tf-frame__photo" src={SAMPLE_MOMENT.frameUrl} alt={`Frame at ${clock(SAMPLE_MOMENT.seconds)} of a video by @${sample.handle}`} referrerPolicy="no-referrer" />
@@ -220,7 +228,7 @@ export function Finder() {
         </div>
       </section>
 
-      <div className="tf-body">
+      <div className="tf-body" ref={bodyRef}>
         {busy ? (
           <div role="status" className="tf-band tf-band--black tf-status">
             <span className="tf-status__strip" aria-hidden="true">
