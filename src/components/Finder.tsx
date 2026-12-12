@@ -9,7 +9,8 @@ import { REAL_TILES, SAMPLE_MOMENT } from "./realTiles";
 
 type Hit = Post & { matched: ("shown" | "said")[] };
 interface SearchResult { query: string; assetId: string; words: string[]; posts: Hit[]; searched: number | null }
-interface Moment { frameUrl: string; seconds: number; score: number; said: string | null; onScreen: string[]; durationSeconds: number | null }
+interface Frame { url: string; seconds: number; score: number }
+interface Moment { frameUrl: string; seconds: number; score: number; said: string | null; onScreen: string[]; durationSeconds: number | null; frames?: Frame[] }
 
 const EXAMPLES = [
   "dog opening the fridge to steal food",
@@ -45,6 +46,7 @@ export function Finder() {
   const [copies, setCopies] = useState<Post[] | null | "loading">(null);
   const [listening, setListening] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [shownFrame, setShownFrame] = useState<Frame | null>(null);
   const [shareQuery, setShareQuery] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -58,6 +60,7 @@ export function Finder() {
 
   const loadMoment = useCallback(async (post: Hit, assetId: string) => {
     setMoment("loading");
+    setShownFrame(null);
     const r = await fetch(`/api/moment?id=${post.id}&asset=${assetId}`);
     const j = await r.json();
     setMoment(r.ok ? j.moment : null);
@@ -270,16 +273,46 @@ export function Finder() {
                 <figure className="tf-moment" data-testid="moment">
                   <div className="tf-moment__screen">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={moment.frameUrl} alt={`Frame at ${clock(moment.seconds)}`} referrerPolicy="no-referrer" />
-                    <span className="tf-time">{clock(moment.seconds)}</span>
+                    <img src={shownFrame?.url ?? moment.frameUrl} alt={`Frame at ${clock(shownFrame?.seconds ?? moment.seconds)}`} referrerPolicy="no-referrer" />
+                    <span className="tf-time">{clock(shownFrame?.seconds ?? moment.seconds)}</span>
                   </div>
                   <figcaption className="tf-moment__cap">
                     <span className="tf-clock">{clock(moment.seconds)}{moment.durationSeconds ? <small>of {clock(moment.durationSeconds)}</small> : null}</span>
-                    {moment.durationSeconds ? (
+                    {moment.durationSeconds && !moment.frames?.length ? (
                       <div className="tf-scrub" style={{ ["--at" as string]: `${Math.min(100, (moment.seconds / moment.durationSeconds) * 100)}%` }} aria-hidden="true">
                         <span className="tf-scrub__played" /><span className="tf-scrub__head" />
                       </div>
                     ) : null}
+                    {moment.frames?.length ? (() => {
+                      const frames = moment.frames;
+                      const length = Math.max(moment.durationSeconds ?? 0, ...frames.map((f) => f.seconds)) || 1;
+                      const best = frames.reduce((a, b) => (b.score > a.score ? b : a));
+                      const current = shownFrame ?? best;
+                      return (
+                        <div className="tf-match" data-testid="match-timeline" style={{ ["--n" as string]: frames.length }}>
+                          <p className="tf-match__label">How each frame of this video matches what you described</p>
+                          <div className="tf-match__bars" role="group" aria-label="Frames of this video by how well they match" onMouseLeave={() => setShownFrame(null)}>
+                            {frames.map((f) => (
+                              <button
+                                key={f.url}
+                                type="button"
+                                className={`tf-match__bar ${f === best ? "is-best" : ""} ${f === current ? "is-shown" : ""}`}
+                                style={{ left: `${(f.seconds / length) * 100}%`, height: `${Math.max(6, f.score * 100)}%` }}
+                                aria-label={`Frame at ${clock(f.seconds)}, ${Math.round(f.score * 100)}% match`}
+                                aria-pressed={f === current}
+                                onMouseEnter={() => setShownFrame(f === best ? null : f)}
+                                onFocus={() => setShownFrame(f === best ? null : f)}
+                                onClick={() => setShownFrame(f === best ? null : f)}
+                              />
+                            ))}
+                          </div>
+                          <div className="tf-match__axis"><span>0:00</span><span>{clock(length)}</span></div>
+                          <p className="tf-match__now">
+                            Showing {clock(current.seconds)}, {Math.round(current.score * 100)}% match{current === best ? ", the best frame" : ""}
+                          </p>
+                        </div>
+                      );
+                    })() : null}
                     {moment.said ? <q className="tf-moment__said">{moment.said}</q> : null}
                     {moment.onScreen.length ? <span className="tf-moment__onscreen">On screen: {moment.onScreen.join(" · ")}</span> : null}
                   </figcaption>
