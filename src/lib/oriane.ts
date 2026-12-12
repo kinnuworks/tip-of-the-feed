@@ -149,7 +149,10 @@ export async function findMoment(contentId: string, assetId: string): Promise<Mo
   const frames = (media?.frames ?? []).filter((f) => typeof f.visualSimilarityScore === "number");
   if (!frames.length) return null;
   const best = frames.reduce((a, b) => ((b.visualSimilarityScore ?? 0) > (a.visualSimilarityScore ?? 0) ? b : a));
-  const chunks = (media?.transcriptChunks ?? []).filter((c) => !/^\*.*\*$/.test(c.text.trim()));
+  // Skip sound tags like *music* and one- or two-word fillers ("Yeah."): they say nothing about the moment.
+  const chunks = (media?.transcriptChunks ?? []).filter(
+    (c) => !/^\*.*\*$/.test(c.text.trim()) && c.text.trim().split(/\s+/).length >= 3,
+  );
   const near =
     chunks.find((c) => best.timestampSeconds >= c.startSeconds - 1 && best.timestampSeconds <= c.endSeconds + 1) ??
     chunks.reduce<(typeof chunks)[number] | null>(
