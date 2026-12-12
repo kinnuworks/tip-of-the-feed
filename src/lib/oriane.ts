@@ -123,6 +123,8 @@ export interface Moment {
   said: string | null;
   onScreen: string[];
   durationSeconds: number | null;
+  // Every indexed frame of the video, in time order, each scored against the description.
+  frames: { url: string; seconds: number; score: number }[];
 }
 
 interface FullMedia {
@@ -166,5 +168,8 @@ export async function findMoment(contentId: string, assetId: string): Promise<Mo
     said: near ? near.text.trim() : null,
     onScreen: (best.onScreenTextRegions ?? []).map((t) => t.text).filter(Boolean),
     durationSeconds: media?.duration ?? null,
+    frames: frames
+      .map((f) => ({ url: f.url, seconds: f.timestampSeconds, score: f.visualSimilarityScore ?? 0 }))
+      .sort((a, b) => a.seconds - b.seconds),
   };
 }
