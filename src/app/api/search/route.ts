@@ -7,6 +7,11 @@ export const maxDuration = 60;
 
 export type Hit = Post & { matched: ("shown" | "said")[] };
 
+// The spoken-word pass is a bonus: it never holds up the visual result by more than a few seconds.
+function within<T>(p: Promise<T>, ms: number, fallback: T): Promise<T> {
+  return Promise.race([p, new Promise<T>((resolve) => setTimeout(() => resolve(fallback), ms))]);
+}
+
 function merge(lists: [Post[], "shown" | "said"][]): Hit[] {
   const byId = new Map<string, Hit>();
   for (const [posts, how] of lists)
@@ -34,8 +39,17 @@ export async function GET(req: Request) {
       { ...narrow, visualSimilarity: { includes: { values: [{ assetId, minScore: 0.2 }] } } },
       { limit: 6, sort: "visualSimilarity" },
     ),
+    // "Said" only counts when the words are spoken in a video that also looks like the description,
+    // so a stray transcript match on common words never shows up as a result.
     words.length >= 2
-      ? searchContents({ ...narrow, transcript: { includesFuzzy: { values: [words.join(" ")] } } }, { limit: 4, sort: "viewsCount" })
+      ? within(searchContents(
+          {
+            ...narrow,
+            transcript: { includesFuzzy: { values: words.slice(0, 2) }, operator: "or" },
+            visualSimilarity: { includes: { values: [{ assetId, minScore: 0.2 }] } },
+          },
+          { limit: 4, sort: "visualSimilarity" },
+        ), 9000, { posts: [] as Post[], total: 0, credits: 0 })
       : Promise.resolve({ posts: [] as Post[], total: 0, credits: 0 }),
   ]);
   if (shown.status === "rejected" && said.status === "rejected")
