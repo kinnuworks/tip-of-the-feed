@@ -13,12 +13,19 @@ function key(): string {
 }
 
 async function call<T>(path: string, body: unknown): Promise<T> {
-  const res = await fetch(BASE + path, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${key()}`, "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-    cache: "no-store",
-  });
+  const send = () =>
+    fetch(BASE + path, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key()}`, "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      cache: "no-store",
+    });
+  // Oriane now and then answers a 5xx or drops the connection; one quick retry covers it.
+  let res = await send().catch(() => null);
+  if (!res || res.status >= 500 || res.status === 429) {
+    await new Promise((r) => setTimeout(r, 700));
+    res = await send();
+  }
   if (!res.ok && res.status !== 206) {
     const text = await res.text();
     throw new Error(`Oriane ${path} answered ${res.status}: ${text.slice(0, 300)}`);
