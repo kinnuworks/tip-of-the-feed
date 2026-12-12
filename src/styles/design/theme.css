@@ -1,0 +1,181 @@
+/* Tip of the Feed. Built on Yubo's measured system: acid yellow #f8ff30 and near-black #0d0d0d bands,
+   heavy italic capitals (Archivo, the free match for ABC Gravity), Inter for reading, purple #7318ff pill
+   buttons, 40px panels, no shadows. Sections alternate yellow and black the way Yubo's do. */
+
+:root {
+  --paper: #f8ff30; --black: #0d0d0d; --panel: #1c1c1c; --white: #ffffff;
+  --ink: #0d0d0d; --ink-3: #2b2b2b;
+  --on-dark: #ffffff; --on-dark-2: #d6d6d6; --on-dark-3: #b5b5b5;
+  --act: #7318ff; --on-act: #ffffff;
+  --r-panel: 40px; --r-control: 999px;
+  --font-display: var(--font-b-display), "Arial Black", sans-serif;
+  --font-body: var(--font-b-body), Arial, sans-serif;
+  --fs-display: clamp(44px, calc(44px + 34 * ((100vw - 375px) / 1065)), 78px);
+  --fs-h2: clamp(40px, calc(40px + 32 * ((100vw - 375px) / 1065)), 72px);
+  --wrap: max(20px, calc((100vw - 1200px) / 2));
+}
+
+.tf { overflow-x: clip; min-height: 100vh; background: var(--paper); color: var(--ink); font-family: var(--font-body); font-size: 17px; line-height: 1.45; }
+.tf img { display: block; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* display type: Yubo's heavy italic capitals */
+.tf-h1, .tf-h2, .tf-h3, .tf-logo, .tf-clock {
+  font-family: var(--font-display); font-weight: 900; font-style: italic; text-transform: uppercase;
+  letter-spacing: -0.01em;
+}
+.tf-h1 { font-size: var(--fs-display); font-stretch: 100%; line-height: 0.88; margin: 0; text-wrap: balance; }
+.tf-logo { font-stretch: 100%; }
+.tf-h2 { font-size: var(--fs-h2); font-stretch: 75%; line-height: 0.92; margin: 0; text-wrap: balance; }
+.tf-h3 { font-size: clamp(30px, 3.4vw, 48px); font-stretch: 75%; line-height: 0.95; margin: 0; }
+
+/* header */
+.tf-nav { position: absolute; inset: 0 0 auto 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; padding: 24px 32px; pointer-events: none; }
+.tf-nav > * { pointer-events: auto; }
+.tf-logo { color: var(--ink); text-decoration: none; font-size: 24px; display: inline-flex; align-items: center; gap: 10px; }
+.tf-logo__mark { display: none; }
+.tf-nav__links { display: flex; gap: 26px; background: var(--black); border-radius: var(--r-control); padding: 13px 24px; font-size: 15px; }
+.tf-nav__links a { color: var(--on-dark); text-decoration: none; font-weight: 500; }
+.tf-nav__links a:hover { color: var(--paper); }
+
+/* hero: yellow words on the left, the real found frame on the right */
+.tf-hero { display: grid; grid-template-columns: minmax(0, 58fr) minmax(0, 42fr); min-height: min(860px, 100vh); }
+.tf-hero__copy { padding: 128px 48px 56px var(--wrap); display: flex; flex-direction: column; justify-content: center; }
+.tf-deck { font-size: 21px; font-weight: 500; line-height: 1.25; color: var(--ink); max-width: 30em; margin: 22px 0 0; text-wrap: pretty; }
+
+.tf-search { margin-top: 30px; display: flex; flex-wrap: wrap; gap: 10px; }
+.tf-search__field { flex: 1 1 100%; display: flex; align-items: center; gap: 10px; background: var(--white); border: 2px solid var(--black); border-radius: var(--r-control); padding: 0 8px 0 22px; min-height: 66px; }
+.tf-search__icon { width: 22px; height: 22px; color: var(--ink); flex: none; }
+.tf-search__input { flex: 1; min-width: 0; background: transparent; border: 0; outline: none; font: 500 19px/1.3 var(--font-body); color: var(--ink); padding: 14px 0; }
+.tf-search__input::placeholder { color: #555; }
+.tf-search__go { padding: 0 34px; }
+
+.tf-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 54px; padding: 0 28px; border-radius: var(--r-control); font: 700 17px/1 var(--font-body); cursor: pointer; border: 2px solid transparent; white-space: nowrap; transition: transform .15s ease, background-color .15s ease; }
+.tf-btn:active { transform: translateY(1px); }
+.tf-btn--primary { background: var(--act); color: var(--on-act); border-color: var(--act); }
+.tf-btn--primary:hover { background: #5f0fe0; border-color: #5f0fe0; }
+.tf-btn--ghost { background: var(--black); color: var(--on-dark); border-color: var(--black); }
+.tf-btn:focus-visible, .tf-chip:focus-visible, .tf-search__input:focus-visible, .tf-open:focus-visible { outline: 3px solid var(--act); outline-offset: 3px; }
+.tf-search__field:focus-within { box-shadow: 0 0 0 4px var(--act); }
+.tf-search__say.is-on { background: var(--act); border-color: var(--act); }
+
+.tf-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 20px; }
+.tf-chips__label { font-weight: 700; font-size: 15px; }
+.tf-chip { border-radius: var(--r-control); border: 2px solid var(--black); background: transparent; color: var(--ink); padding: 8px 15px; font: 600 15px/1.2 var(--font-body); cursor: pointer; }
+.tf-chip:hover { background: var(--black); color: var(--paper); }
+
+.tf-hero__visual { position: relative; overflow: hidden; background: var(--black); min-height: 420px; }
+.tf-frame { position: absolute; inset: 0; }
+.tf-frame__bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scale(1.55) rotate(8deg); opacity: .85; }
+.tf-frame__ring { position: absolute; left: 50%; top: 47%; width: 74%; aspect-ratio: 4/5; border: 40px solid var(--paper); border-radius: 80px; transform: translate(-50%, -50%) rotate(-10deg); z-index: 1; }
+.tf-frame__photo { position: absolute; left: 50%; top: 47%; width: 56%; aspect-ratio: 4/5; object-fit: cover; border-radius: 46px; transform: translate(-50%, -50%) rotate(-10deg); z-index: 2; }
+.tf-frame__tag { position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 3; width: max-content; max-width: calc(100% - 40px); background: var(--black); color: var(--on-dark); border-radius: 24px; padding: 12px 18px; font-size: 14px; line-height: 1.35; text-align: center; }
+.tf-frame__tag strong { color: var(--paper); font-weight: 700; display: block; font-size: 15px; }
+
+/* bands below the hero alternate black and yellow, like Yubo's sections */
+.tf-body { display: flex; flex-direction: column; }
+.tf-band { padding: 88px var(--wrap); }
+.tf-band--black { background: var(--black); color: var(--on-dark); }
+.tf-band--black .tf-h2, .tf-band--black .tf-h3 { color: var(--paper); }
+.tf-band--yellow { background: var(--paper); color: var(--ink); }
+
+.tf-status { display: flex; align-items: center; gap: 22px; color: var(--on-dark); font-size: 19px; font-weight: 600; padding-top: 48px; padding-bottom: 48px; }
+.tf-status__strip { position: relative; display: flex; gap: 6px; overflow: hidden; border-radius: 14px; flex: none; }
+.tf-status__strip img { width: 46px; aspect-ratio: 9/16; object-fit: cover; border-radius: 10px; opacity: .5; }
+.tf-status__scan { position: absolute; top: 0; bottom: 0; width: 4px; border-radius: 2px; background: var(--paper); animation: tf-scan 1.4s ease-in-out infinite alternate; }
+@keyframes tf-scan { from { left: 0 } to { left: calc(100% - 4px) } }
+.tf-error { margin: 0; padding: 40px var(--wrap); background: var(--black); color: var(--on-dark); font-size: 20px; font-weight: 600; }
+.tf-error::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--act); margin-right: 12px; vertical-align: 2px; }
+.tf-wait { margin: 0; color: var(--on-dark-2); font-size: 17px; }
+.tf-band--yellow .tf-wait { color: var(--ink); }
+
+/* the found moment: the matching frame in Yubo's tilted ring, the clock and scrub bar beside it */
+.tf-result { display: flex; flex-direction: column; gap: 22px; }
+.tf-matched { display: flex; flex-wrap: wrap; gap: 8px; }
+.tf-pill { background: var(--paper); color: var(--ink); border-radius: var(--r-control); padding: 7px 14px; font-size: 14px; font-weight: 700; }
+.tf-result__grid { display: grid; grid-template-columns: minmax(240px, 360px) minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 64px; row-gap: 28px; align-items: start; margin-top: 18px; }
+.tf-moment { display: contents; }
+.tf-moment__screen { grid-column: 1; grid-row: 1 / span 2; position: relative; padding: 26px; }
+.tf-moment__screen::before { content: ""; position: absolute; inset: 0; border: 26px solid var(--paper); border-radius: 64px; transform: rotate(-4deg); }
+.tf-moment__screen img { position: relative; width: 100%; aspect-ratio: 9/16; object-fit: cover; border-radius: 40px; transform: rotate(-4deg); background: #000; animation: tf-pop .6s cubic-bezier(.2,.9,.25,1.15) both; }
+.tf-moment__screen .tf-time { position: absolute; z-index: 2; left: 40px; bottom: 44px; }
+.tf-time { background: var(--paper); color: var(--ink); font: 900 italic 22px/1 var(--font-display); font-stretch: 118%; padding: 8px 12px; border-radius: 12px; font-variant-numeric: tabular-nums; }
+.tf-moment__cap { grid-column: 2; grid-row: 1; display: flex; flex-direction: column; gap: 14px; }
+.tf-clock { font-stretch: 100%; font-size: clamp(44px, 5.4vw, 80px); line-height: .9; color: var(--paper); font-variant-numeric: tabular-nums; }
+.tf-clock small { font-size: .42em; color: var(--on-dark-2); margin-left: .3em; }
+.tf-scrub { position: relative; height: 8px; border-radius: 8px; background: #3a3a3a; }
+.tf-scrub__played { position: absolute; left: 0; top: 0; bottom: 0; width: var(--at); border-radius: 8px; background: var(--paper); animation: tf-play 1.3s cubic-bezier(.3,.7,.2,1) .25s both; }
+.tf-scrub__head { position: absolute; top: 50%; left: var(--at); width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; background: var(--paper); box-shadow: 0 0 0 4px var(--black); animation: tf-head 1.3s cubic-bezier(.3,.7,.2,1) .25s both; }
+@keyframes tf-play { from { width: 0 } }
+@keyframes tf-head { from { left: 0 } }
+@keyframes tf-pop { from { opacity: 0; transform: rotate(-12deg) scale(.86) } }
+.tf-moment__said { font-size: 22px; line-height: 1.3; color: var(--on-dark); font-weight: 500; }
+.tf-moment__onscreen { color: var(--on-dark-3); font-size: 16px; }
+.tf-result__post { grid-column: 2; grid-row: 2; display: flex; flex-direction: column; gap: 18px; }
+.tf-result__pending { grid-column: 1; grid-row: 1 / span 2; display: flex; flex-direction: column; gap: 14px; }
+.tf-result__pending img { width: 100%; aspect-ratio: 9/16; object-fit: cover; border-radius: 40px; opacity: .45; }
+.tf-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.tf-band--black .tf-btn--ghost { background: transparent; border-color: var(--on-dark); color: var(--on-dark); }
+.tf-band--black .tf-btn--ghost:hover { background: var(--on-dark); color: var(--black); }
+
+/* post cards: Yubo's 40px panels */
+.tf-card { display: flex; gap: 18px; background: var(--panel); border-radius: 32px; padding: 18px; color: var(--on-dark); height: 100%; }
+.tf-band--yellow .tf-card { background: var(--black); }
+.tf-card__thumb { width: 76px; aspect-ratio: 9/16; object-fit: cover; border-radius: 18px; flex: none; background: #2a2a2a; }
+.tf-card--lg { padding: 24px 26px; border-radius: var(--r-panel); }
+.tf-card--lg .tf-card__thumb { display: none; }
+.tf-card__body { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.tf-card__caption { margin: 0; font-size: 15px; color: var(--on-dark-2); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.tf-card--lg .tf-card__caption { font-size: 17px; }
+.tf-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; font-size: 15px; color: var(--on-dark-2); }
+.tf-meta dd { margin: 0; }
+.tf-meta__creator { flex-basis: 100%; color: var(--on-dark); font-weight: 700; font-size: 18px; }
+.tf-card--lg .tf-meta__creator { font-size: 22px; }
+.tf-meta__platform { color: var(--on-dark); font-weight: 700; }
+.tf-open { width: fit-content; color: var(--on-dark); font-weight: 700; font-size: 15px; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
+.tf-open:hover { color: var(--paper); }
+.tf-badge { width: fit-content; background: var(--paper); color: var(--ink); border-radius: var(--r-control); padding: 5px 11px; font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: .02em; }
+
+.tf-others { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+.tf-others__pick { all: unset; display: block; width: 100%; height: 100%; cursor: pointer; border-radius: 32px; }
+.tf-others__pick:hover .tf-card, .tf-others__pick:focus-visible .tf-card { outline: 3px solid var(--paper); }
+
+/* where else it lives: a yellow band with black panels on a dated line */
+.tf-where { display: flex; flex-direction: column; gap: 20px; }
+.tf-where__sum { margin: 0; font-size: 22px; font-weight: 500; line-height: 1.3; max-width: 40em; }
+.tf-timeline { position: relative; list-style: none; margin: 10px 0 0; padding: 30px 0 8px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(250px, 1fr); gap: 14px; overflow-x: auto; }
+.tf-timeline::before { content: ""; position: absolute; left: 0; right: 0; top: 9px; height: 3px; background: var(--black); }
+.tf-timeline__item { position: relative; }
+.tf-timeline__item::before { content: ""; position: absolute; top: -28px; left: 26px; width: 14px; height: 14px; border-radius: 50%; background: var(--black); box-shadow: 0 0 0 4px var(--paper); }
+.tf-timeline__item:first-child::before { background: var(--act); width: 20px; height: 20px; top: -31px; left: 23px; }
+
+/* found shelf */
+.tf-shelf { display: flex; flex-direction: column; gap: 20px; }
+.tf-shelf__row { list-style: none; margin: 0; padding: 0 0 6px; display: flex; gap: 16px; overflow-x: auto; }
+.tf-shelf__item { width: 150px; flex: none; }
+.tf-shelf__item a { color: inherit; text-decoration: none; display: flex; flex-direction: column; gap: 6px; }
+.tf-shelf__item img { width: 100%; aspect-ratio: 9/16; object-fit: cover; border-radius: 24px; }
+.tf-shelf__handle { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tf-shelf__meta { font-size: 13px; color: var(--on-dark-2); }
+
+/* phones */
+@media (max-width: 860px) {
+  .tf-nav { position: relative; padding: 18px 16px 0; }
+  .tf-nav__links { display: none; }
+  .tf-hero { grid-template-columns: 1fr; min-height: 0; }
+  .tf-hero__copy { padding: 28px 16px 40px; }
+  .tf-deck { font-size: 19px; }
+  .tf-search__go { flex: 1 1 100%; }
+  .tf-search__say, .tf-search__shot { flex: 1; }
+  .tf-hero__visual { min-height: 400px; }
+  .tf-band { padding: 56px 16px; }
+  .tf-error { padding: 32px 16px; }
+  .tf-result__grid { grid-template-columns: 1fr; grid-template-rows: none; }
+  .tf-moment__screen, .tf-moment__cap, .tf-result__post, .tf-result__pending { grid-column: 1; grid-row: auto; }
+  .tf-moment__screen, .tf-result__pending { max-width: 300px; width: 100%; margin: 8px auto 0; }
+  .tf-timeline { grid-auto-columns: minmax(270px, 86%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tf *, .tf *::before { animation: none !important; transition: none !important; }
+}

@@ -1,9 +1,11 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { Post } from "@/lib/types";
 import { compactNumber, shortDate, PLATFORM_LABEL } from "@/lib/format";
+import Link from "next/link";
 import { PostCard } from "./PostCard";
+import { REAL_TILES, SAMPLE_MOMENT } from "./realTiles";
 
 type Hit = Post & { matched: ("shown" | "said")[] };
 interface SearchResult { query: string; assetId: string; words: string[]; posts: Hit[]; searched: number | null }
@@ -128,127 +130,211 @@ export function Finder() {
   const totalViews = copiesList.reduce((n, c) => n + (c.views ?? 0), 0);
   const first = copiesList[0];
 
+  // Every screen state can be opened by URL for design checks: ?state=empty|loading|error|result.
+  useEffect(() => {
+    const s = new URLSearchParams(window.location.search).get("state");
+    const t = setTimeout(() => {
+      if (s === "loading") setBusy("Looking inside videos frame by frame");
+      else if (s === "error") setError("Nothing matched. Try describing what you saw in different words.");
+      else if (s === "result") searchText(EXAMPLES[0]);
+    }, 0);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const sample = REAL_TILES.find((t) => t.thumb.includes("DfciVzhRDUp"));
+  // Bands alternate yellow and black below the hero; the shelf takes whichever colour keeps them alternating.
+  const shelfYellow = Boolean(result && !confirmed) || Boolean((busy || error) && !result);
+
   return (
-    <div className="flex flex-col gap-8">
-      <form
-        className="flex flex-col gap-3"
-        onSubmit={(e) => { e.preventDefault(); searchText(q); }}
-        onDragOver={(e) => e.preventDefault()}
-        onDrop={(e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) searchImage(f); }}
-      >
-        <div className="flex gap-2">
-          <input
-            type="search"
-            aria-label="What do you remember?"
-            placeholder="What do you remember? e.g. a dog opening the fridge"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            className="min-w-0 flex-1 rounded-xl border border-neutral-300 bg-white px-4 py-3 text-lg outline-none focus:border-neutral-900"
-          />
-          <button type="button" onClick={listen} aria-label="Say it" className="rounded-xl border border-neutral-300 bg-white px-4">
-            {listening ? "Listening…" : "Say it"}
-          </button>
-          <button type="button" onClick={() => fileRef.current?.click()} className="rounded-xl border border-neutral-300 bg-white px-4">
-            Screenshot
-          </button>
-          <button type="submit" className="rounded-xl bg-neutral-900 px-5 text-white">Find it</button>
-          <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" hidden
-            onChange={(e) => { const f = e.target.files?.[0]; if (f) searchImage(f); e.target.value = ""; }} />
-        </div>
-        <div className="flex flex-wrap gap-2 text-sm">
-          <span className="text-neutral-500">Try:</span>
-          {EXAMPLES.map((ex) => (
-            <button key={ex} type="button" onClick={() => searchText(ex)} className="rounded-full border border-neutral-300 bg-white px-3 py-1">
-              {ex}
+    <div className="tf">
+      <header className="tf-nav">
+        <Link href="/" className="tf-logo" aria-label="Tip of the Feed, home">
+          <span className="tf-logo__word">Tip of the Feed</span>
+        </Link>
+        <nav className="tf-nav__links" aria-label="Sections">
+          <a href="#best-match">The moment</a>
+          <a href="#where-else">Where else it lives</a>
+          <a href="#found-shelf">Found shelf</a>
+        </nav>
+      </header>
+
+      <section className="tf-hero">
+        <div className="tf-hero__copy">
+          <h1 className="tf-h1">Lost a video somewhere in your feeds?</h1>
+          <p className="tf-deck">
+            Describe it, say it, or drop a screenshot. We look inside TikTok, Instagram and YouTube videos, frame by frame, and bring it back.
+          </p>
+
+          <form
+            className="tf-search"
+            onSubmit={(e) => { e.preventDefault(); searchText(q); }}
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={(e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) searchImage(f); }}
+          >
+            <div className="tf-search__field">
+              <svg className="tf-search__icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6" fill="none" stroke="currentColor" strokeWidth="2.2" /><path d="M13 13l4.5 4.5" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /></svg>
+              <input
+                type="search"
+                aria-label="What do you remember?"
+                placeholder="What do you remember? e.g. a dog opening the fridge"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                className="tf-search__input"
+              />
+            </div>
+            <button type="submit" className="tf-btn tf-btn--primary tf-search__go">Find it</button>
+            <button type="button" onClick={listen} aria-label="Say it" className={`tf-btn tf-btn--ghost tf-search__say ${listening ? "is-on" : ""}`}>
+              {listening ? "Listening…" : "Say it"}
             </button>
-          ))}
-        </div>
-      </form>
-
-      {busy ? <p role="status" className="text-neutral-600">{busy}…</p> : null}
-      {error ? <p role="alert" className="text-red-700">{error}</p> : null}
-
-      {result && best ? (
-        <section className="flex flex-col gap-4" data-testid="best-match">
-          <h2 className="text-2xl font-semibold">
-            {moment && moment !== "loading" ? `Found it. The moment you remember is at ${clock(moment.seconds)}.` : "Is this it?"}
-          </h2>
-          <div className="flex flex-wrap gap-2 text-xs">
-            {best.matched.includes("shown") ? <span className="rounded-full bg-neutral-100 px-2 py-0.5">matched what was shown</span> : null}
-            {best.matched.includes("said") ? <span className="rounded-full bg-neutral-100 px-2 py-0.5">matched what was said</span> : null}
+            <button type="button" onClick={() => fileRef.current?.click()} className="tf-btn tf-btn--ghost tf-search__shot">
+              Screenshot
+            </button>
+            <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" hidden
+              onChange={(e) => { const f = e.target.files?.[0]; if (f) searchImage(f); e.target.value = ""; }} />
+          </form>
+          <div className="tf-chips">
+            <span className="tf-chips__label">Try:</span>
+            {EXAMPLES.map((ex) => (
+              <button key={ex} type="button" onClick={() => searchText(ex)} className="tf-chip">
+                {ex}
+              </button>
+            ))}
           </div>
-          <PostCard post={best} size="lg" />
-          {moment === "loading" ? <p className="text-sm text-neutral-500">Finding the moment inside the video…</p> : null}
-          {moment && moment !== "loading" ? (
-            <figure className="flex flex-col gap-3 rounded-2xl border border-neutral-200 bg-white p-4 sm:flex-row" data-testid="moment">
+        </div>
+
+        <div className="tf-hero__visual">
+          {sample ? (
+            <div className="tf-frame">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={moment.frameUrl} alt={`Frame at ${clock(moment.seconds)}`} className="w-full rounded-xl sm:w-48" referrerPolicy="no-referrer" />
-              <figcaption className="flex flex-col gap-2 text-sm">
-                <span className="font-medium">{clock(moment.seconds)}{moment.durationSeconds ? ` of ${clock(moment.durationSeconds)}` : ""}</span>
-                {moment.said ? <q className="text-neutral-800">{moment.said}</q> : null}
-                {moment.onScreen.length ? <span className="text-neutral-600">On screen: {moment.onScreen.join(" · ")}</span> : null}
-              </figcaption>
-            </figure>
-          ) : null}
-          {!confirmed ? (
-            <div className="flex gap-2">
-              <button onClick={confirm} className="rounded-xl bg-neutral-900 px-4 py-2 text-white">Yes, that&apos;s it</button>
-              {result.posts.length > 1 ? (
-                <button onClick={() => setShowOthers((v) => !v)} className="rounded-xl border border-neutral-300 bg-white px-4 py-2">
-                  Not it, show me others
-                </button>
-              ) : null}
+              <img className="tf-frame__bg" src={sample.thumb} alt="" aria-hidden="true" referrerPolicy="no-referrer" />
+              <div className="tf-frame__ring" aria-hidden="true" />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img className="tf-frame__photo" src={SAMPLE_MOMENT.frameUrl} alt={`Frame at ${clock(SAMPLE_MOMENT.seconds)} of a video by @${sample.handle}`} referrerPolicy="no-referrer" />
+              <p className="tf-frame__tag">
+                <strong>@{sample.handle} · {PLATFORM_LABEL[sample.platform]} · {compactNumber(sample.views)} views · {shortDate(sample.postedAt)}</strong>
+                Found from &ldquo;{EXAMPLES[0]}&rdquo;, at {clock(SAMPLE_MOMENT.seconds)}
+              </p>
             </div>
           ) : null}
-          {showOthers ? (
-            <ul className="flex flex-col gap-2">
-              {result.posts.map((p, i) => i === pick ? null : (
-                <li key={p.id}>
-                  <button onClick={() => choose(i)} className="w-full text-left"><PostCard post={p} /></button>
+        </div>
+      </section>
+
+      <div className="tf-body">
+        {busy ? (
+          <div role="status" className="tf-band tf-band--black tf-status">
+            <span className="tf-status__strip" aria-hidden="true">
+              {REAL_TILES.slice(0, 7).map((t) => (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img key={t.id} src={t.thumb} alt="" referrerPolicy="no-referrer" />
+              ))}
+              <i className="tf-status__scan" />
+            </span>
+            <span className="tf-status__text">{busy}…</span>
+          </div>
+        ) : null}
+        {error ? <p role="alert" className="tf-error">{error}</p> : null}
+
+        {result && best ? (
+          <section className="tf-band tf-band--black tf-result" data-testid="best-match" id="best-match">
+            <h2 className="tf-h2">
+              {moment && moment !== "loading" ? `Found it. The moment you remember is at ${clock(moment.seconds)}.` : "Is this it?"}
+            </h2>
+            <div className="tf-matched">
+              {best.matched.includes("shown") ? <span className="tf-pill">matched what was shown</span> : null}
+              {best.matched.includes("said") ? <span className="tf-pill">matched what was said</span> : null}
+            </div>
+            <div className="tf-result__grid">
+              {moment && moment !== "loading" ? (
+                <figure className="tf-moment" data-testid="moment">
+                  <div className="tf-moment__screen">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={moment.frameUrl} alt={`Frame at ${clock(moment.seconds)}`} referrerPolicy="no-referrer" />
+                    <span className="tf-time">{clock(moment.seconds)}</span>
+                  </div>
+                  <figcaption className="tf-moment__cap">
+                    <span className="tf-clock">{clock(moment.seconds)}{moment.durationSeconds ? <small>of {clock(moment.durationSeconds)}</small> : null}</span>
+                    {moment.durationSeconds ? (
+                      <div className="tf-scrub" style={{ ["--at" as string]: `${Math.min(100, (moment.seconds / moment.durationSeconds) * 100)}%` }} aria-hidden="true">
+                        <span className="tf-scrub__played" /><span className="tf-scrub__head" />
+                      </div>
+                    ) : null}
+                    {moment.said ? <q className="tf-moment__said">{moment.said}</q> : null}
+                    {moment.onScreen.length ? <span className="tf-moment__onscreen">On screen: {moment.onScreen.join(" · ")}</span> : null}
+                  </figcaption>
+                </figure>
+              ) : (
+                <div className="tf-result__pending">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  {best.thumbnailUrl ? <img src={best.thumbnailUrl} alt="" referrerPolicy="no-referrer" /> : null}
+                  {moment === "loading" ? <p className="tf-wait">Finding the moment inside the video…</p> : null}
+                </div>
+              )}
+              <div className="tf-result__post">
+                <PostCard post={best} size="lg" />
+                {!confirmed ? (
+                  <div className="tf-actions">
+                    <button onClick={confirm} className="tf-btn tf-btn--primary">Yes, that&apos;s it</button>
+                    {result.posts.length > 1 ? (
+                      <button onClick={() => setShowOthers((v) => !v)} className="tf-btn tf-btn--ghost">
+                        Not it, show me others
+                      </button>
+                    ) : null}
+                  </div>
+                ) : null}
+              </div>
+            </div>
+            {showOthers ? (
+              <ul className="tf-others">
+                {result.posts.map((p, i) => i === pick ? null : (
+                  <li key={p.id}>
+                    <button onClick={() => choose(i)} className="tf-others__pick"><PostCard post={p} /></button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </section>
+        ) : null}
+
+        {confirmed ? (
+          <section className="tf-band tf-band--yellow tf-where" data-testid="where-else" id="where-else">
+            <h2 className="tf-h2">Where else it lives</h2>
+            {copies === "loading" ? <p className="tf-wait">Checking TikTok, Instagram and YouTube for the same moment…</p> : null}
+            {Array.isArray(copies) && copies.length ? (
+              <>
+                <p className="tf-where__sum">
+                  {compactNumber(totalViews)} views across {platformsSeen.size} platform{platformsSeen.size === 1 ? "" : "s"}.
+                  {first ? ` First posted by @${first.creator.handle} on ${PLATFORM_LABEL[first.platform]}, ${shortDate(first.postedAt)}.` : ""}
+                </p>
+                <ol className="tf-timeline">
+                  {copies.map((c, i) => (
+                    <li key={c.id} className="tf-timeline__item"><PostCard post={c} badge={i === 0 ? "Posted first" : undefined} /></li>
+                  ))}
+                </ol>
+              </>
+            ) : null}
+            {Array.isArray(copies) && !copies.length ? <p className="tf-wait">No other copies found in the index.</p> : null}
+          </section>
+        ) : null}
+
+        <section className={`tf-band ${shelfYellow ? "tf-band--yellow" : "tf-band--black"} tf-shelf`} data-testid="found-shelf" id="found-shelf">
+          <h2 className="tf-h3">Found, so you never lose it again</h2>
+          {shelf.length ? (
+            <ul className="tf-shelf__row">
+              {shelf.map((p) => (
+                <li key={p.id} className="tf-shelf__item">
+                  <a href={p.url} target="_blank" rel="noreferrer">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    {p.thumbnailUrl ? <img src={p.thumbnailUrl} alt="" referrerPolicy="no-referrer" /> : null}
+                    <span className="tf-shelf__handle">@{p.creator.handle}</span>
+                    <span className="tf-shelf__meta">{PLATFORM_LABEL[p.platform]} · {compactNumber(p.views)} views · {shortDate(p.postedAt)}</span>
+                  </a>
                 </li>
               ))}
             </ul>
-          ) : null}
+          ) : <p className="tf-wait">Videos you find land here.</p>}
         </section>
-      ) : null}
-
-      {confirmed ? (
-        <section className="flex flex-col gap-3" data-testid="where-else">
-          <h2 className="text-xl font-semibold">Where else it lives</h2>
-          {copies === "loading" ? <p className="text-sm text-neutral-500">Checking TikTok, Instagram and YouTube for the same moment…</p> : null}
-          {Array.isArray(copies) && copies.length ? (
-            <>
-              <p className="text-neutral-700">
-                {compactNumber(totalViews)} views across {platformsSeen.size} platform{platformsSeen.size === 1 ? "" : "s"}.
-                {first ? ` First posted by @${first.creator.handle} on ${PLATFORM_LABEL[first.platform]}, ${shortDate(first.postedAt)}.` : ""}
-              </p>
-              <ol className="flex flex-col gap-2">
-                {copies.map((c, i) => (
-                  <li key={c.id}><PostCard post={c} badge={i === 0 ? "Posted first" : undefined} /></li>
-                ))}
-              </ol>
-            </>
-          ) : null}
-          {Array.isArray(copies) && !copies.length ? <p className="text-sm text-neutral-500">No other copies found in the index.</p> : null}
-        </section>
-      ) : null}
-
-      <section className="flex flex-col gap-2" data-testid="found-shelf">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-neutral-500">Found, so you never lose it again</h2>
-        {shelf.length ? (
-          <ul className="flex gap-3 overflow-x-auto">
-            {shelf.map((p) => (
-              <li key={p.id} className="w-28 shrink-0 text-xs">
-                <a href={p.url} target="_blank" rel="noreferrer">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {p.thumbnailUrl ? <img src={p.thumbnailUrl} alt="" className="aspect-[9/16] w-full rounded-lg object-cover" referrerPolicy="no-referrer" /> : null}
-                  <span className="block truncate">@{p.creator.handle}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        ) : <p className="text-sm text-neutral-500">Videos you find land here.</p>}
-      </section>
+      </div>
     </div>
   );
 }
