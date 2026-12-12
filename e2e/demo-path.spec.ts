@@ -6,7 +6,7 @@ test("describe a lost video and get it back with real data", async ({ page }) =>
   await page.goto("/");
   const box = page.getByRole("searchbox", { name: /what do you remember/i });
   await expect(box).toBeVisible();
-  await box.fill("dog opens the fridge by itself");
+  await box.fill("dog opening the fridge to steal food");
   await box.press("Enter");
 
   const match = page.getByTestId("best-match");
@@ -26,7 +26,7 @@ test("describe a lost video and get it back with real data", async ({ page }) =>
 });
 
 test("search API answers from Oriane, not a fallback", async ({ request }) => {
-  const res = await request.get("/api/search?q=" + encodeURIComponent("dog opens the fridge by itself"));
+  const res = await request.get("/api/search?q=" + encodeURIComponent("dog opening the fridge to steal food"));
   expect(res.ok()).toBeTruthy();
   expect(res.headers()["x-data-source"]).toBe("oriane");
   const body = await res.json();
