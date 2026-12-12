@@ -1,0 +1,16 @@
+.kit
+field
+judging
+evidence
+STATE*.md
+HACKATHON.md
+CLAUDE.md
+SETUP.md
+REGISTER.md
+SUBMISSION.md
+*.sh
+*.py
+gitignore-add.txt
+register-mcp.mjs
+e2e
+.claude
